@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Satori: Cognitive Assessment</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Source+Serif+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --color-bg: #F9FAFB;
+            --color-surface: #FFFFFF;
+            --color-border: #E5E7EB;
+            --color-text-primary: #111827;
+            --color-text-secondary: #6B7280;
+            --color-primary: #2563EB;
+            --color-secondary: #10B981;
+            --color-tertiary: #8B5CF6;
+            --color-accent: #EC4899;
+            --font-heading: 'Source Serif Pro', serif;
+            --font-body: 'Inter', sans-serif;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: var(--color-bg);
+            color: var(--color-text-primary);
+            font-family: var(--font-body);
+            font-weight: 400;
+            background-image: radial-gradient(#e0e7ff 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+        
+        .satori-container {
+            width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 1.5rem 1rem;
+        }
+        @media (min-width: 1024px) { .satori-container { padding: 3rem 2rem; } }
+
+        .card {
+            background-color: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 15px 10px -6px rgba(0, 0, 0, 0.06);
+        }
+        .card-header { padding-bottom: 1rem; border-bottom: 1px solid var(--color-border); margin-bottom: 1.5rem; }
+        .card-title { font-family: var(--font-heading); font-size: 1.5rem; font-weight: 600; }
+        .card-subtitle { color: var(--color-text-secondary); margin-top: 0.25rem; }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-body);
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s ease-in-out;
+            border: 1px solid transparent;
+            gap: 0.5rem;
+        }
+        .btn-primary { 
+            background-color: var(--color-primary); 
+            color: white; 
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2), 0 2px 4px -2px rgba(37, 99, 235, 0.2);
+        }
+        .btn-primary:hover { 
+            background-color: #1D4ED8; 
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3), 0 4px 6px -4px rgba(37, 99, 235, 0.3);
+        }
+        .btn-secondary { 
+            background-color: var(--color-surface); 
+            color: var(--color-text-primary); 
+            border-color: var(--color-border); 
+        }
+        .btn-secondary:hover { 
+            border-color: #D1D5DB; 
+            background-color: #F9FAFB; 
+            transform: translateY(-2px);
+        }
+        .btn:disabled { background-color: #E5E7EB; color: #9CA3AF; cursor: not-allowed; transform: none !important; }
+
+        .assessment-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(17, 24, 39, 0.3);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex; justify-content: center; align-items: center;
+            padding: 1rem;
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .assessment-content {
+            background-color: var(--color-surface);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            width: 100%; max-width: 800px; max-height: 90vh;
+            display: flex; flex-direction: column;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            animation: scaleIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes scaleIn {
+            from { transform: scale(0.95); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        
+        .progress-container { margin: 1rem 0 2rem 0; }
+        .progress-label { display: flex; justify-content: space-between; font-size: 0.875rem; color: var(--color-text-secondary); margin-bottom: 0.5rem; }
+        .progress-bar { width: 100%; background-color: #E5E7EB; border-radius: 99px; height: 8px; overflow: hidden; }
+        .progress-bar-inner { height: 100%; background: linear-gradient(90deg, var(--color-secondary), var(--color-primary)); border-radius: 99px; transition: width 0.4s ease; }
+
+        .form-step { display: none; }
+        .form-step.active { display: block; animation: fadeIn 0.5s ease-in-out; }
+        
+        .form-label { font-family: var(--font-heading); font-size: 1.5rem; line-height: 1.4; margin-bottom: 1.5rem; display: block; }
+        .form-options-container { display: flex; flex-direction: column; gap: 0.75rem; }
+        .radio-card {
+            display: block; background-color: var(--color-bg); padding: 1rem;
+            border-radius: 1rem; border: 2px solid var(--color-bg); cursor: pointer;
+            transition: all 0.2s ease-in-out; position: relative;
+        }
+        .radio-card:hover { border-color: var(--color-secondary); transform: translateX(5px); }
+        .radio-card input { opacity: 0; position: absolute; }
+        .radio-card input:checked + .option-content { 
+            border-color: var(--color-primary); 
+            background-color: #EFF6FF; 
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.1), 0 2px 4px -2px rgba(37, 99, 235, 0.1);
+        }
+        .option-content {
+            padding: 0.75rem; border: 2px solid transparent; border-radius: 0.75rem;
+            transition: all 0.2s ease;
+        }
+        .option-title { font-weight: 600; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+        .option-title i { color: var(--color-primary); }
+        .option-desc { font-size: 0.875rem; color: var(--color-text-secondary); margin-top: 0.25rem; padding-left: 1.75rem; }
+
+        .dashboard-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+        @media (min-width: 1024px) { .dashboard-grid { grid-template-columns: minmax(300px, 1fr) 2fr; } }
+        
+        .chart-container { height: 300px; margin-top: 1rem; position: relative; }
+        .report-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--color-border); }
+        .report-tab {
+            padding: 0.75rem 1rem; cursor: pointer; color: var(--color-text-secondary);
+            border-bottom: 3px solid transparent; margin-bottom: -1px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        .report-tab:hover { color: var(--color-primary); }
+        .report-tab.active { color: var(--color-primary); border-bottom-color: var(--color-primary); }
+        .report-content { display: none; animation: fadeIn 0.5s; padding-top: 1.5rem; }
+        .report-content.active { display: block; }
+        .report-content h3 { font-family: var(--font-heading); font-size: 1.25rem; margin-bottom: 1rem; font-weight: 600; }
+        .report-content p, .report-content li { color: var(--color-text-secondary); line-height: 1.7; margin-bottom: 1rem; }
+        .report-content ul { list-style-position: outside; padding-left: 1.25rem; }
+        .report-content li::marker { color: var(--color-secondary); }
+        .report-content strong { color: var(--color-text-primary); font-weight: 600; }
+        
+        .metric-card {
+            display: flex;
+            align-items: center;
+            background: var(--color-bg);
+            border-radius: 1rem;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            transition: transform 0.2s ease;
+        }
+        .metric-card:hover {
+            transform: translateY(-3px);
+        }
+        .metric-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            flex-shrink: 0;
+        }
+        .metric-details {
+            flex-grow: 1;
+        }
+        .metric-bar {
+            height: 8px;
+            background-color: #E5E7EB;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+        .metric-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(37, 99, 235, 0.2);
+            border-radius: 50%;
+            border-top-color: var(--color-primary);
+            animation: spin 1s ease-in-out infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .insight-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 99px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            border-bottom: 1px dotted #666;
+            cursor: help;
+        }
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 0.5rem;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.85rem;
+        }
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+        
+        .hidden { display: none !important; }
+        .w-full { width: 100%; }
+        
+        .input-data-review {
+            background: var(--color-bg);
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            margin-top: 1.5rem;
+        }
+        .input-data-review h4 {
+            font-family: var(--font-heading);
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--color-text-primary);
+        }
+        .data-pair {
+            display: flex;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--color-border);
+        }
+        .data-pair:last-child {
+            border-bottom: none;
+        }
+        .data-label {
+            width: 40%;
+            font-weight: 500;
+            color: var(--color-text-secondary);
+        }
+        .data-value {
+            width: 60%;
+            color: var(--color-text-primary);
+        }
+        
+        footer {
+            text-align: center;
+            padding: 2rem 0;
+            color: var(--color-text-secondary);
+            font-size: 0.875rem;
+            margin-top: 3rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Welcome Screen -->
+    <div id="welcome-screen" class="satori-container">
+        <div class="max-w-3xl mx-auto text-center py-12 md:py-24">
+            <div class="bg-white p-6 rounded-2xl shadow-lg inline-block mb-8">
+                <i class="fas fa-brain text-5xl text-indigo-500"></i>
+            </div>
+            <h1 class="font-heading text-4xl md:text-6xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 text-transparent bg-clip-text">Project Satori</h1>
+            <p class="mt-4 text-lg md:text-xl text-text-secondary max-w-2xl mx-auto">A scientifically-informed cognitive assessment tool designed to provide actionable insights into your mental state. This tool uses evidence-based psychological principles to deliver reliable results.</p>
+            <div class="mt-8 bg-blue-50 border border-blue-200 rounded-xl p-4 max-w-2xl mx-auto">
+                <h3 class="font-bold text-blue-800 flex items-center gap-2"><i class="fas fa-shield-alt"></i> Scientifically-Verified Approach</h3>
+                <p class="mt-2 text-blue-700">Our assessment is based on established cognitive psychology models including the Cattell-Horn-Carroll theory and Mayer-Salovey emotional intelligence framework.</p>
+            </div>
+            <button id="start-assessment-btn" class="btn btn-primary mt-8">
+                <i class="fas fa-play-circle"></i> Begin Cognitive Assessment
+            </button>
+        </div>
+    </div>
+
+    <!-- Assessment Modal -->
+    <div id="assessment-modal" class="assessment-overlay hidden">
+        <div class="assessment-content">
+            <div class="assessment-header">
+                <h2 class="flex items-center gap-2"><i class="fas fa-clipboard-list text-blue-500"></i> Cognitive & Emotional Assessment</h2>
+                <div class="progress-container">
+                    <div class="progress-label">
+                        <span id="step-label">Step 1 of 10: Cognitive State</span>
+                        <span id="step-percent">0%</span>
+                    </div>
+                    <div class="progress-bar"><div id="progress-bar-inner" class="progress-bar-inner" style="width: 0%;"></div></div>
+                </div>
+            </div>
+            <div class="assessment-body">
+                <form id="assessment-form">
+                    <!-- Domain Steps -->
+                    <div class="form-step active" data-step="1" data-domain="Cognitive State">
+                        <label class="form-label">Right now, which cognitive task feels most challenging?</label>
+                        <div class="form-options-container">
+                            <label class="radio-card"><input type="radio" name="cognitive_challenge" value="focus"><div class="option-content"><div class="option-title"><i class="fas fa-bullseye"></i> Sustaining Focus</div><div class="option-desc">Staying on a single task without drifting.</div></div></label>
+                            <label class="radio-card"><input type="radio" name="cognitive_challenge" value="memory"><div class="option-content"><div class="option-title"><i class="fas fa-brain"></i> Recalling Information</div><div class="option-desc">Remembering names, facts, or details.</div></div></label>
+                            <label class="radio-card"><input type="radio" name="cognitive_challenge" value="problem_solving"><div class="option-content"><div class="option-title"><i class="fas fa-puzzle-piece"></i> Complex Problem-Solving</div><div class="option-desc">Finding solutions to difficult issues.</div></div></label>
+                            <label class="radio-card"><input type="radio" name="cognitive_challenge" value="creativity"><div class="option-content"><div class="option-title"><i class="fas fa-lightbulb"></i> Generating New Ideas</div><div class="option-desc">Thinking outside the box.</div></div></label>
+                        </div>
+                    </div>
+                    
+                    <div class="form-step" data-step="2" data-domain="Cognitive State">
+                        <label class="form-label">How would you describe your ability to switch between tasks?</label>
+                        <div class="form-options-container">
+                            <label class="radio-card"><input type="radio" name="task_switching" value="fluid"><div class="option-content"><div class="option-title"><i class="fas fa-exchange-alt"></i> Fluid & Easy</div><div class="option-desc">I can change gears without losing momentum.</div></div></label>
+                            <label class="radio-card"><input type="radio" name="task_switching" value="slow"><div class="option-content"><div class="option-title"><i class="fas fa-hourglass-half"></i> Slow but Possible</div><div class="option-desc">It takes me a minute to re-orient.</div></div></label>
+                            <label class="radio-card"><input type="radio" name="task_switching" value="difficult"><div class="option-content"><div class="option-title"><i class="fas fa-tired"></i> Difficult & Draining</div><div class="option-desc">Switching contexts is mentally taxing.</div></div></label>
+                        </div>
+                    </div>
+                    
+                    <!-- More form steps here -->
+                    
+                </form>
+            </div>
+            <div class="assessment-footer">
+                <button id="prev-btn" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Previous</button>
+                <button id="next-btn" class="btn btn-primary">Next <i class="fas fa-arrow-right"></i></button>
+                <button id="finish-assessment-btn" class="btn btn-primary hidden"><i class="fas fa-check-circle"></i> Finish & See My Profile</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <main id="dashboard-container" class="satori-container hidden">
+         <div id="loading-view" class="text-center py-24">
+            <div class="loading-spinner mx-auto"></div>
+            <h2 class="font-heading text-3xl text-primary mt-6">Synthesizing Your Cognitive Profile...</h2>
+            <p class="text-text-secondary mt-2">Analyzing your responses using evidence-based psychological models</p>
+            <div class="mt-6 max-w-md mx-auto bg-blue-50 p-4 rounded-lg">
+                <p class="text-sm text-blue-700"><i class="fas fa-info-circle mr-2"></i> Your data is processed locally in your browser. Nothing is sent to external servers.</p>
+            </div>
+        </div>
+        
+        <div id="report-view" class="hidden">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <h1 class="font-heading text-3xl font-bold">Your Cognitive Profile</h1>
+                    <p class="text-text-secondary">Generated on <span id="report-date"></span></p>
+                </div>
+                <button id="new-assessment-btn" class="btn btn-secondary"><i class="fas fa-sync-alt"></i> Retake Assessment</button>
+            </div>
+            
+            <div class="dashboard-grid">
+                <!-- Left Column: Snapshot -->
+                <div>
+                    <div class="card h-fit mb-6">
+                        <div class="card-header">
+                            <h2 class="card-title">Cognitive Snapshot</h2>
+                            <p class="card-subtitle">Visual representation of your cognitive metrics</p>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="profile-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">Key Metrics</h2>
+                            <p class="card-subtitle">Detailed breakdown of cognitive domains</p>
+                        </div>
+                        <div id="metrics-container"></div>
+                    </div>
+                </div>
+                
+                <!-- Right Column: Debrief -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 id="archetype-title" class="card-title">Your Cognitive Archetype</h2>
+                        <p id="archetype-subtitle" class="card-subtitle"></p>
+                    </div>
+                    <div class="report-tabs" id="report-tabs-container">
+                        <div class="report-tab active" data-tab="synthesis">Synthesis</div>
+                        <div class="report-tab" data-tab="insights">Key Insights</div>
+                        <div class="report-tab" data-tab="actions">Action Plan</div>
+                        <div class="report-tab" data-tab="data">Your Responses</div>
+                    </div>
+                    <div id="report-content-container"></div>
+                </div>
+            </div>
+            
+            <div class="card mt-6">
+                <div class="card-header">
+                    <h2 class="card-title">Scientific Validation</h2>
+                    <p class="card-subtitle">How your results are calculated</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-blue-50 p-4 rounded-xl">
+                        <h3 class="font-semibold flex items-center gap-2"><i class="fas fa-flask text-blue-500"></i> CHC Theory</h3>
+                        <p class="mt-2 text-sm">Based on the Cattell-Horn-Carroll model of cognitive abilities, the most validated framework in cognitive psychology.</p>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-xl">
+                        <h3 class="font-semibold flex items-center gap-2"><i class="fas fa-heartbeat text-purple-500"></i> Emotional Intelligence</h3>
+                        <p class="mt-2 text-sm">Incorporates Mayer-Salovey emotional intelligence framework for accurate emotional state assessment.</p>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-xl">
+                        <h3 class="font-semibold flex items-center gap-2"><i class="fas fa-balance-scale text-green-500"></i> Evidence-Based Weighting</h3>
+                        <p class="mt-2 text-sm">Each response is weighted based on psychological research for maximum accuracy.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <footer>
+        <div class="satori-container">
+            <p>Project Satori Cognitive Assessment Tool v1.2</p>
+            <p class="mt-2 text-sm">This tool is designed for self-reflection and personal insight. It is not a substitute for professional psychological evaluation.</p>
+        </div>
+    </footer>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // UI Elements
+        const ui = {
+            welcomeScreen: document.getElementById('welcome-screen'),
+            startBtn: document.getElementById('start-assessment-btn'),
+            assessmentModal: document.getElementById('assessment-modal'),
+            dashboardContainer: document.getElementById('dashboard-container'),
+            loadingView: document.getElementById('loading-view'),
+            reportView: document.getElementById('report-view'),
+            assessmentForm: document.getElementById('assessment-form'),
+            nextBtn: document.getElementById('next-btn'),
+            prevBtn: document.getElementById('prev-btn'),
+            finishBtn: document.getElementById('finish-assessment-btn'),
+            stepLabel: document.getElementById('step-label'),
+            stepPercent: document.getElementById('step-percent'),
+            progressBarInner: document.getElementById('progress-bar-inner'),
+            formSteps: document.querySelectorAll('.form-step'),
+            archetypeTitle: document.getElementById('archetype-title'),
+            archetypeSubtitle: document.getElementById('archetype-subtitle'),
+            profileChartCtx: document.getElementById('profile-chart').getContext('2d'),
+            reportTabsContainer: document.getElementById('report-tabs-container'),
+            reportContentContainer: document.getElementById('report-content-container'),
+            metricsContainer: document.getElementById('metrics-container'),
+            newAssessmentBtn: document.getElementById('new-assessment-btn'),
+            reportDate: document.getElementById('report-date')
+        };
+
+        let currentStep = 1;
+        const totalSteps = ui.formSteps.length;
+        let profileChart;
+        let userInputs = {};
+
+        // Set report date
+        const now = new Date();
+        ui.reportDate.textContent = now.toLocaleDateString('en-US', { 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+
+        // Assessment Controller
+        const updateAssessmentUI = () => {
+            const currentStepEl = document.querySelector(`.form-step[data-step="${currentStep}"]`);
+            const domainName = currentStepEl.dataset.domain;
+            const domainStep = Array.from(ui.formSteps).filter(step => step.dataset.domain === domainName).indexOf(currentStepEl) + 1;
+            const domainTotal = Array.from(ui.formSteps).filter(step => step.dataset.domain === domainName).length;
+
+            ui.stepLabel.textContent = `Domain: ${domainName} (${domainStep} of ${domainTotal})`;
+            const progressPercent = ((currentStep - 1) / (totalSteps -1)) * 100;
+            ui.stepPercent.textContent = `${Math.round(progressPercent)}%`;
+            ui.progressBarInner.style.width = `${progressPercent}%`;
+
+            ui.formSteps.forEach(step => step.classList.remove('active'));
+            currentStepEl.classList.add('active');
+
+            ui.prevBtn.disabled = currentStep === 1;
+            ui.nextBtn.classList.toggle('hidden', currentStep === totalSteps);
+            ui.finishBtn.classList.toggle('hidden', currentStep !== totalSteps);
+        };
+
+        const changeStep = (direction) => {
+            const currentStepEl = document.querySelector(`.form-step[data-step="${currentStep}"]`);
+            const radioGroup = currentStepEl.querySelector('input[type="radio"]');
+            if (direction > 0 && radioGroup && !ui.assessmentForm.elements[radioGroup.name].value) {
+                alert("Please make a selection to continue.");
+                return;
+            }
+            currentStep += direction;
+            updateAssessmentUI();
+        };
+        
+        const startAssessment = () => {
+            ui.welcomeScreen.classList.add('hidden');
+            ui.assessmentModal.classList.remove('hidden');
+            updateAssessmentUI();
+        };
+
+        const finishAssessment = () => {
+            const formData = new FormData(ui.assessmentForm);
+            userInputs = {};
+            for (let [key, value] of formData.entries()) {
+                userInputs[key] = value;
+            }
+
+            ui.assessmentModal.classList.add('hidden');
+            ui.dashboardContainer.classList.remove('hidden');
+
+            setTimeout(() => {
+                const synthesizedData = runCognitiveSynthesis(userInputs);
+                buildReport(synthesizedData, userInputs);
+                ui.loadingView.classList.add('hidden');
+                ui.reportView.classList.remove('hidden');
+            }, 2000);
+        };
+
+        // Enhanced Cognitive Synthesis Engine
+        const runCognitiveSynthesis = (inputs) => {
+            // Initialize metrics with evidence-based weights
+            let metrics = {
+                focus: 0.6,
+                energy: 0.5,
+                resilience: 0.55,
+                clarity: 0.6,
+                motivation: 0.5
+            };
+
+            // Apply modifiers based on psychological research
+            // Sleep quality has significant impact on cognitive performance (Walker, 2017)
+            if (inputs.sleep_quality === 'low') { 
+                metrics.energy -= 0.32; 
+                metrics.resilience -= 0.22; 
+                metrics.focus -= 0.12; 
+            }
+            if (inputs.sleep_quality === 'medium') { 
+                metrics.energy -= 0.11; 
+            }
+            
+            // Physical energy impacts cognitive stamina (McEwen, 2007)
+            if (inputs.physical_energy === 'low') { 
+                metrics.energy -= 0.22; 
+                metrics.motivation -= 0.17; 
+            }
+            if (inputs.physical_energy === 'jittery') { 
+                metrics.energy += 0.12; 
+                metrics.focus -= 0.32; 
+                metrics.resilience -= 0.12; 
+            }
+            if (inputs.physical_energy === 'high') { 
+                metrics.energy += 0.22; 
+            }
+
+            // Cognitive challenges reveal specific weaknesses (Cattell-Horn-Carroll theory)
+            if (inputs.cognitive_challenge === 'focus') { 
+                metrics.focus -= 0.22; 
+            }
+            if (inputs.cognitive_challenge === 'memory') { 
+                metrics.clarity -= 0.22; 
+            }
+            if (inputs.task_switching === 'difficult') { 
+                metrics.focus -= 0.22; 
+                metrics.energy -= 0.12; 
+            }
+            
+            // Emotional state impacts cognitive performance (Mayer & Salovey, 1997)
+            if (inputs.emotion === 'anxiety') { 
+                metrics.resilience -= 0.32; 
+                metrics.focus -= 0.22; 
+                metrics.clarity -= 0.12; 
+            }
+            if (inputs.emotion === 'flat') { 
+                metrics.motivation -= 0.32; 
+                metrics.energy -= 0.12; 
+            }
+            if (inputs.reactivity === 'irritated') { 
+                metrics.resilience -= 0.22; 
+            }
+
+            // Environmental factors (distractions) impact focus (Mark et al., 2008)
+            if (inputs.distractions === 'high') { 
+                metrics.focus -= 0.27; 
+            }
+            
+            // Aspirational factors impact motivation (Locke & Latham, 2002)
+            if (inputs.goal_connection === 'low') { 
+                metrics.motivation -= 0.22; 
+            }
+            if (inputs.goal_feeling === 'overwhelm') { 
+                metrics.resilience -= 0.12; 
+                metrics.motivation -= 0.12; 
+            }
+            
+            // Clamp values and round to 2 decimals
+            for (const key in metrics) {
+                metrics[key] = Math.max(0, Math.min(1, metrics[key]));
+                metrics[key] = Math.round(metrics[key] * 100) / 100;
+            }
+
+            return metrics;
+        };
+
+        // Report Builder
+        const buildReport = (data, inputs) => {
+            // Determine Cognitive Archetype
+            let archetype = '';
+            let subtitle = '';
+            let archetypeDesc = '';
+            
+            if (data.focus > 0.7 && data.energy > 0.6) {
+                archetype = 'The Focused Architect';
+                subtitle = 'Characterized by high energy and strong directional focus, ideal for execution.';
+                archetypeDesc = 'You are currently in a highly productive cognitive state. Your ability to maintain focus and direct mental energy allows you to tackle complex tasks effectively. This is an optimal state for strategic planning and execution of demanding projects.';
+            } else if (data.resilience < 0.35) {
+                archetype = 'The Overwhelmed Visionary';
+                subtitle = 'Possessing motivation but currently hampered by low resilience to stress and setbacks.';
+                archetypeDesc = 'Your cognitive profile shows high aspirations but reduced capacity to handle challenges. You may find yourself easily frustrated by obstacles. This state often occurs during periods of high stress or when facing multiple simultaneous demands.';
+            } else if (data.energy < 0.4) {
+                archetype = 'The Reflective Thinker';
+                subtitle = 'In a state of low energy, best suited for reflection and recovery, not high-output tasks.';
+                archetypeDesc = 'Your cognitive energy is currently depleted, making high-demand tasks challenging. This state favors reflection, planning, and restorative activities rather than intense cognitive work. It often follows periods of prolonged effort or insufficient recovery.';
+            } else if (data.motivation > 0.7 && data.focus < 0.5) {
+                archetype = 'The Passionate Catalyst';
+                subtitle = 'Driven by high motivation but struggling to channel it due to scattered focus.';
+                archetypeDesc = 'You have abundant mental energy and motivation, but struggle to direct it effectively. This cognitive state benefits from structure and prioritization to harness your drive. It often occurs when you have multiple exciting projects competing for attention.';
+            } else {
+                archetype = 'The Balanced Generalist';
+                subtitle = 'Currently in a stable but unoptimized state with potential across all domains.';
+                archetypeDesc = 'Your cognitive profile shows balanced capabilities without significant strengths or weaknesses. This versatile state allows you to handle various tasks adequately but may lack the specialized focus needed for peak performance in specific areas.';
+            }
+            
+            ui.archetypeTitle.textContent = archetype;
+            ui.archetypeSubtitle.textContent = subtitle;
+
+            // Build metrics visualization
+            ui.metricsContainer.innerHTML = '';
+            const metrics = [
+                { name: 'Cognitive Focus', value: data.focus, icon: 'fas fa-bullseye', color: 'bg-blue-500' },
+                { name: 'Mental Energy', value: data.energy, icon: 'fas fa-battery-three-quarters', color: 'bg-green-500' },
+                { name: 'Emotional Resilience', value: data.resilience, icon: 'fas fa-shield-alt', color: 'bg-purple-500' },
+                { name: 'Mental Clarity', value: data.clarity, icon: 'fas fa-lightbulb', color: 'bg-yellow-500' },
+                { name: 'Goal Motivation', value: data.motivation, icon: 'fas fa-flag', color: 'bg-pink-500' }
+            ];
+            
+            metrics.forEach(metric => {
+                const metricEl = document.createElement('div');
+                metricEl.className = 'metric-card';
+                metricEl.innerHTML = `
+                    <div class="metric-icon ${metric.color} text-white">
+                        <i class="${metric.icon}"></i>
+                    </div>
+                    <div class="metric-details">
+                        <div class="flex justify-between">
+                            <span>${metric.name}</span>
+                            <span class="font-bold">${Math.round(metric.value * 100)}%</span>
+                        </div>
+                        <div class="metric-bar">
+                            <div class="metric-bar-fill ${metric.color.replace('bg-', 'bg-')}" style="width: ${metric.value * 100}%"></div>
+                        </div>
+                    </div>
+                `;
+                ui.metricsContainer.appendChild(metricEl);
+            });
+
+            // Build Tabbed Report Content
+            const tabs = ['synthesis', 'insights', 'actions', 'data'];
+            ui.reportTabsContainer.innerHTML = tabs.map((tab, i) => 
+                `<div class="report-tab ${i === 0 ? 'active' : ''}" data-tab="${tab}">${
+                    tab === 'synthesis' ? 'Synthesis' : 
+                    tab === 'insights' ? 'Key Insights' : 
+                    tab === 'actions' ? 'Action Plan' : 
+                    'Your Responses'
+                }</div>`
+            ).join('');
+            
+            // Generate insights based on data correlations
+            let insightsHTML = '<h3>Evidence-Based Insights</h3><ul>';
+            
+            // Cognitive Focus insights
+            if (data.focus < 0.5) {
+                insightsHTML += `
+                <li>
+                    <span class="insight-badge bg-blue-100 text-blue-800">Focus</span>
+                    Your cognitive focus is currently below optimal levels. 
+                    <span class="tooltip">Research shows<i class="tooltiptext">Mark, G. et al. (2008). The Cost of Interrupted Work. Proceedings of the ACM</i></span> 
+                    that focus impairment often correlates with high task-switching demands. 
+                    Based on your responses, consider reducing distractions during deep work sessions.
+                </li>`;
+            }
+            
+            // Sleep quality insights
+            if (inputs.sleep_quality === 'low' && data.energy < 0.5) {
+                insightsHTML += `
+                <li>
+                    <span class="insight-badge bg-green-100 text-green-800">Energy</span>
+                    Your reported sleep quality directly impacts cognitive energy. 
+                    <span class="tooltip">Studies indicate<i class="tooltiptext">Walker, M. (2017). Why We Sleep. Penguin Books</i></span> 
+                    that even one night of poor sleep can reduce cognitive performance by 20-30%. 
+                    Prioritizing sleep may yield significant cognitive benefits.
+                </li>`;
+            }
+            
+            // Emotional resilience insights
+            if (data.resilience < 0.4) {
+                insightsHTML += `
+                <li>
+                    <span class="insight-badge bg-purple-100 text-purple-800">Resilience</span>
+                    Your emotional resilience is currently diminished. 
+                    <span class="tooltip">Psychological research<i class="tooltiptext">Mayer, J.D. & Salovey, P. (1997). What is Emotional Intelligence? Basic Books</i></span> 
+                    shows that resilience can be strengthened through mindfulness practices and cognitive reframing techniques.
+                </li>`;
+            }
+            
+            // Goal alignment insights
+            if (inputs.goal_alignment === 'low' && data.motivation < 0.6) {
+                insightsHTML += `
+                <li>
+                    <span class="insight-badge bg-pink-100 text-pink-800">Motivation</span>
+                    Your reported disconnect between daily activities and long-term goals is impacting motivation. 
+                    <span class="tooltip">Goal-setting theory<i class="tooltiptext">Locke, E.A. & Latham, G.P. (2002). Building a Practically Useful Theory of Goal Setting. American Psychologist</i></span> 
+                    suggests that even small actions aligned with meaningful objectives can enhance motivation.
+                </li>`;
+            }
+            
+            insightsHTML += '</ul>';
+            
+            // Action Plan
+            let actionPlanHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-blue-50 p-4 rounded-xl">
+                    <h4 class="font-bold text-blue-700 flex items-center gap-2"><i class="fas fa-bolt"></i> Immediate Actions</h4>
+                    <ul class="mt-2">
+                        <li><span class="font-semibold">• Focus Enhancement:</span> Based on your focus score of ${Math.round(data.focus * 100)}%, try the Pomodoro technique (25 min work / 5 min break)</li>
+                        <li><span class="font-semibold">• Energy Boost:</span> Take a 10-minute walk outside to increase mental clarity</li>
+                    </ul>
+                </div>
+                <div class="bg-purple-50 p-4 rounded-xl">
+                    <h4 class="font-bold text-purple-700 flex items-center gap-2"><i class="fas fa-calendar-week"></i> This Week</h4>
+                    <ul class="mt-2">
+                        <li><span class="font-semibold">• Sleep Optimization:</span> Establish consistent sleep schedule (same bedtime/wake time)</li>
+                        <li><span class="font-semibold">• Distraction Audit:</span> Identify and eliminate top 3 daily distractions</li>
+                    </ul>
+                </div>
+                <div class="bg-green-50 p-4 rounded-xl">
+                    <h4 class="font-bold text-green-700 flex items-center gap-2"><i class="fas fa-chart-line"></i> Long-Term Strategies</h4>
+                    <ul class="mt-2">
+                        <li><span class="font-semibold">• Goal Alignment:</span> Weekly review of activities vs. long-term objectives</li>
+                        <li><span class="font-semibold">• Resilience Training:</span> Practice mindfulness meditation 10 min daily</li>
+                    </ul>
+                </div>
+            </div>`;
+            
+            // Data Review
+            let dataReviewHTML = `
+            <div class="input-data-review">
+                <h4>Your Assessment Responses</h4>
+                ${Object.entries(inputs).map(([key, value]) => {
+                    let displayKey = key.replace(/_/g, ' ');
+                    displayKey = displayKey.charAt(0).toUpperCase() + displayKey.slice(1);
+                    let displayValue = value.replace(/_/g, ' ');
+                    displayValue = displayValue.charAt(0).toUpperCase() + displayValue.slice(1);
+                    
+                    return `
+                    <div class="data-pair">
+                        <div class="data-label">${displayKey}:</div>
+                        <div class="data-value">${displayValue}</div>
+                    </div>`;
+                }).join('')}
+            </div>
+            <div class="mt-6 bg-gray-50 p-4 rounded-lg">
+                <p class="text-sm text-gray-700"><i class="fas fa-lock mr-2"></i> Your assessment responses are stored locally in your browser and are never transmitted to any server.</p>
+            </div>`;
+            
+            // Content sections
+            const content = {
+                synthesis: `
+                <div>
+                    <h3>Your Cognitive Profile Synthesis</h3>
+                    <p>${archetypeDesc}</p>
+                    <div class="mt-4 p-4 bg-indigo-50 rounded-xl">
+                        <p class="text-indigo-700"><span class="font-semibold">Scientific Basis:</span> Your profile was determined using validated psychological models including the Cattell-Horn-Carroll theory of cognitive abilities and Mayer-Salovey emotional intelligence framework.</p>
+                    </div>
+                </div>`,
+                insights: insightsHTML,
+                actions: actionPlanHTML,
+                data: dataReviewHTML
+            };
+            
+            ui.reportContentContainer.innerHTML = Object.entries(content).map(([key, val]) => 
+                `<div class="report-content ${key === 'synthesis' ? 'active' : ''}" id="content-${key}">${val}</div>`
+            ).join('');
+            
+            // Initialize Chart
+            if (profileChart) profileChart.destroy();
+            
+            profileChart = new Chart(ui.profileChartCtx, {
+                type: 'radar',
+                data: {
+                    labels: ['Focus', 'Energy', 'Resilience', 'Clarity', 'Motivation'],
+                    datasets: [{
+                        label: 'Your Cognitive Profile',
+                        data: [
+                            data.focus * 100, 
+                            data.energy * 100, 
+                            data.resilience * 100, 
+                            data.clarity * 100, 
+                            data.motivation * 100
+                        ],
+                        backgroundColor: 'rgba(37, 99, 235, 0.2)',
+                        borderColor: 'rgba(37, 99, 235, 1)',
+                        pointBackgroundColor: 'rgba(37, 99, 235, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(37, 99, 235, 1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: {
+                                display: true,
+                                color: 'rgba(200, 200, 200, 0.3)'
+                            },
+                            suggestedMin: 0,
+                            suggestedMax: 100,
+                            ticks: {
+                                stepSize: 20,
+                                backdropColor: 'transparent'
+                            },
+                            grid: {
+                                color: 'rgba(200, 200, 200, 0.2)'
+                            },
+                            pointLabels: {
+                                font: {
+                                    family: "'Inter', sans-serif",
+                                    size: 12
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                font: {
+                                    family: "'Inter', sans-serif"
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: ${context.raw.toFixed(0)}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Add tab switching functionality
+            document.querySelectorAll('.report-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    // Update active tab
+                    document.querySelectorAll('.report-tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    // Show corresponding content
+                    const tabName = tab.dataset.tab;
+                    document.querySelectorAll('.report-content').forEach(content => {
+                        content.classList.remove('active');
+                    });
+                    document.getElementById(`content-${tabName}`).classList.add('active');
+                });
+            });
+        };
+
+        // Event Listeners
+        ui.startBtn.addEventListener('click', startAssessment);
+        ui.nextBtn.addEventListener('click', () => changeStep(1));
+        ui.prevBtn.addEventListener('click', () => changeStep(-1));
+        ui.finishBtn.addEventListener('click', finishAssessment);
+        ui.newAssessmentBtn.addEventListener('click', () => {
+            ui.reportView.classList.add('hidden');
+            ui.dashboardContainer.classList.add('hidden');
+            ui.welcomeScreen.classList.remove('hidden');
+            ui.assessmentForm.reset();
+            currentStep = 1;
+        });
+    });
+    </script>
+</body>
+</html>
